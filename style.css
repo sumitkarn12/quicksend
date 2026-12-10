@@ -14,10 +14,6 @@ body {
     justify-content: center;
     user-select: none;
 }
-.msg-text {
-    font-size: x-small;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
 #roomInput {
     width: 5.25rem;
     text-transform: uppercase;
@@ -41,7 +37,7 @@ footer {
     border-radius: 32px;
 }
 #chatStream { transition: all 0.5s ease; }
-.bubble-row .bubble {
+.bubble-row, .bubble-row .bubble {
     position: relative;
 }
 .bubble-row .bubble[data-count]::after {
@@ -65,10 +61,22 @@ footer {
     transition: all 1s ease;
     width: attr(data-progress %, 0%);
 }
+.bubble-row .msg-text {
+    word-break: break-word;
+    font-size: x-small;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 .bubble-ts {
     font-size: 8px;
     color: gray;
     opacity: 0.6;
+    /*
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    transform: translate(10px, 50%);
+    */
 }
 .bubble-row .bubble-img {
     height: 120px;

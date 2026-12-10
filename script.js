@@ -1,5 +1,5 @@
 
-const ALLOWED_FILE_SIZE = 5;
+const ALLOWED_FILE_SIZE = 25;
 const APP_ID = "quicktext.p2p.v1";
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -112,9 +112,7 @@ function appendBubble(text, side, file, progress) {
     row.className = `bubble-row is-flex is-align-items-center is-gap-1 is-justify-content-flex-${isSent ? "end bubble-right" : "start bubble-left"}`;
 
     const bubble = document.createElement("div");
-    bubble.style.maxWidth = "80%";
     bubble.className = `is-flex is-flex-direction-column is-align-items-flex-${isSent?"end":"start"}`;
-    bubble.style.borderRadius = "32px";
     
     if ( file ) {
         console.log( "FILE", file );
@@ -133,7 +131,7 @@ function appendBubble(text, side, file, progress) {
     }
 
     const content = document.createElement("div");
-    content.className = `bubble content py-2 px-5 msg-text has-background-${isSent?"success":"info"} has-text-dark`;
+    content.className = `bubble content py-2 px-5 msg-text notification is-${isSent?"success":"info"}`;
     content.dataset.progress = (progress || 0) *100;
     content.innerHTML = DOMPurify.sanitize( marked.parse( text ) );
     bubble.appendChild(content);
@@ -193,8 +191,14 @@ async function connectRoom(code) {
         const mod = await import("https://esm.run/trystero");
         joinRoomFn = mod.joinRoom;
     }
+    
+    try {
+        room = joinRoomFn({ appId: APP_ID, maxUsers: 4 }, target);
+    } catch( e ) {
+        console.log( "ERROR JOINING ROOM", e );
+        alert( "ERRO JOINING ROOM" );
+    }
 
-    room = joinRoomFn({ appId: APP_ID, maxUsers: 4 }, target);
     textAction = room.makeAction("text");
 
     room.onUserJoin(({userId}) => {
@@ -242,7 +246,12 @@ async function connectRoom(code) {
     });
 
     updatePeersUi();
-    joinBtn.classList.remove("is-loading");
+    room.ready.catch( err => {
+        console.log( "ERROR JOINING ROOM", err );
+        alert( "ERROR JOINING ROOM-READY", err );
+    }).finally( () => {
+        joinBtn.classList.remove("is-loading");
+    });
 }
 
 function sendCurrentText() {
@@ -271,14 +280,14 @@ File size is greater than allowed limit.
     textAction.send( m );
 }
 
-async function sendFile( f, type = "sent", dontsend ) {
+async function sendFile( f, type, dontsend ) {
     if ( f.size/(1024*1024) > ALLOWED_FILE_SIZE ) {
         sendAllowedLimitError( [f] );
         return;
     }
     try {
         let fname = randomCode()+"-"+f.name;
-        const row = appendBubble( `**Name**: ${fname}\n**Size**: ${Math.round(f.size/(1024))}KB`, type, f );
+        const row = appendBubble( `**Name**: ${fname}\n\n**Size**: ${Math.round(f.size/(1024))}KB`, type || "sent", f );
         if ( !dontsend ) {
             await textAction.send( f, {
                 metadata: { name:fname, type: f.type, size: f.size },
