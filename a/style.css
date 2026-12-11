@@ -82,8 +82,8 @@ footer {
     */
 }
 .bubble-row .bubble-img {
-    height: 120px;
-    width: 120px;
+    max-height: 220px;
+    max-width: 80%;
     object-fit: cover;
 }
 .bubble-row.bubble-left .bubble-img { border-radius: 32px 32px 32px 6px; }
