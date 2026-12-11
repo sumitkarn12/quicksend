@@ -341,3 +341,12 @@
 .is-bordered {
     border-bottom: 1px solid var(--qt-border);
 }
+
+.fade-text {
+  opacity: 1;
+  transition: opacity 0.4s ease-in-out;
+}
+
+.fade-text.c-is-hidden {
+  opacity: 0;
+}
