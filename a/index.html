@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>QuickText</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0" />
+        <link rel="stylesheet" href="style.css" />
+        <link rel="icon" href="https://images.placeholders.dev/?width=200&height=200&text=%E2%9A%A1%EF%B8%8F&bgColor=%23000000&textColor=%236d6e71&fontSize=180" />
+        <script src="https://cdn.jsdelivr.net/gh/sumitkarn12/sonicfx@latest/src/sonicfx.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+    </head>
+    <body>
+        <div class="is-flex is-flex-direction-column" style="height: 100dvh">
+            <header class="p-3 mb-0">
+                <div class="container is-max-desktop">
+                    <div class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center">
+                        <div class="is-flex is-align-items-center">
+                            <span id="peerTag" class="tag">
+                                <span class="ms-icon mr-1">sensors</span>
+                                <span id="peerCount">0</span>
+                            </span>
+                        </div>
+
+                        <div class="columns is-1">
+                            <div class="column field has-addons mb-0">
+                                <div class="control">
+                                    <input id="roomInput" class="input is-small" type="text" maxlength="5" />
+                                </div>
+                                <div class="control">
+                                    <button id="joinBtn" class="button is-small">
+                                        <span class="ms-icon">login</span>
+                                    </button>
+                                </div>
+                                <div class="control">
+                                    <button id="newRoomBtn" class="button is-small">
+                                        <span class="ms-icon">refresh</span>
+                                    </button>
+                                </div>
+                                <div class="control">
+                                    <button class="button is-small" command="show-modal" commandfor="share-dialog">
+                                        <span class="ms-icon">share</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <dialog id="share-dialog" class="card">
+                        <div class="is-flex is-flex-direction-column">
+                            <img id="qrImg" src="https://picsum.photos/200" class="p-2" />
+                            <button id="shareBtn" class="button">
+                                <span id="shareIcon" class="ms-icon">link</span>
+                            </button>
+                        </div>
+
+                        <button commandfor="share-dialog" command="close" class="delete is-large"></button>
+                    </dialog>
+                </div>
+            </header>
+
+            <main id="chatStream" class="wa-canvas p-3 p-4-desktop" style="flex: 1 1 auto; overflow-y: auto">
+                <div id="bubbleWrapper">
+                    <div id="bubbleList" class="container is-max-desktop is-flex is-flex-direction-column is-gap-1"></div>
+                    <div id="emptyChatbox" class="is-justify-content-center is-align-items-center">
+                        <img src="https://drop.idkey.in/img/disappointed-man-checking-empty-mailbox-with-spiderweb.webp" alt="disappointed-man-checking-empty-mailbox-with-spiderweb" />
+                    </div>
+                </div>
+                <div id="emptyNotice" class="container is-max-desktop p-5">
+                    <div class="has-text-centered mb-6">
+                        <h1 class="title is-2 is-size-3-mobile mb-2">Ready to connect</h1>
+                        <p class="subtitle is-5 is-size-6-mobile has-text-grey">
+                            Waiting for your other device to join. Pick any one of the way below to connect.
+                        </p>
+                    </div>
+
+                    <!-- 3-Column Connection Options -->
+                    <div class="columns">
+                        <div class="column is-4-desktop">
+                            <div class="box has-text-centered">
+                                <h2>Scan to join</h2>
+
+                                <div class="qr-frame" role="img">
+                                    <img src="https://placehold.co/200x200/EEE/31343C?font=playfair-display&text=QR%20code" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="column is-4-desktop">
+                            <div class="box">
+                                <p>Share this link with your other device to join in one tap:</p>
+
+                                <div class="link-display"><span class="app-link"></span>?room=<span class="app-code"></span></div>
+
+                                <button id="copyLinkBtn" class="button is-fullwidth is-rounded is-primary">
+                                    <span class="icon is-small">
+                                        <i class="ms-icon">link</i>
+                                    </span>
+                                    <span>Copy Link</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="column is-4-desktop">
+                            <div class="box">
+                                <p>Go to <strong class="has-text-weight-semibold app-link"></strong> on your other device and type this code:</p>
+
+                                <div class="code-display app-code"></div>
+
+                                <button id="copyCodeBtn" class="button is-fullwidth is-rounded is-primary">
+                                    <span class="icon is-small">
+                                        <i class="ms-icon">content_copy</i>
+                                    </span>
+                                    <span>Copy Code</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <footer class="p-2" id="composer">
+                <div class="container is-max-desktop">
+                    <div class="is-flex is-align-items-flex-end" style="gap: 0.5rem; width: 100%">
+                        <button type="button" id="attachmentBtn" class="button is-rounded px-3" style="height: 2.65rem">
+                            <span class="ms-icon">attachment</span>
+                        </button>
+                        <input type="file" class="is-hidden" id="fileInput" />
+                        <div class="field mb-0" style="flex: 1 1 auto">
+                            <div class="control">
+                                <textarea
+                                    id="msgInput"
+                                    class="textarea is-small"
+                                    rows="1"
+                                    placeholder="Type a message"></textarea>
+                            </div>
+                        </div>
+                        <button type="button" id="sendBtn" class="button is-rounded px-3" style="height: 2.65rem">
+                            <span class="ms-icon">send</span>
+                        </button>
+                    </div>
+                </div>
+            </footer>
+        </div>
+
+        <script type="module" src="script.js"></script>
+    </body>
+</html>
