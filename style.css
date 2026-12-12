@@ -61,7 +61,7 @@
       justify-content: center;
       transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .navbar-item:hover .brand-badge {
+    .footer a:hover .brand-badge, .navbar-item:hover .brand-badge {
       transform: rotate(-8deg) scale(1.06);
     }
 
@@ -128,7 +128,7 @@
     }
 
     @keyframes gentleFloat {
-      0%, 100% { transform: translateY(0px); }
+      0%, 100% { transform: translateY(0); }
       50%      { transform: translateY(-7px); }
     }
 
@@ -338,15 +338,8 @@
       }
     }
 
-.is-bordered {
-    border-bottom: 1px solid var(--qt-border);
-}
-
-.fade-text {
-  opacity: 1;
-  transition: opacity 0.4s ease-in-out;
-}
-
-.fade-text.c-is-hidden {
-  opacity: 0;
-}
+.is-bottom-bordered { border-bottom: 1px solid var(--qt-border);}
+.is-borderless { border: none; }
+.has-background-transparent { background-color: transparent; }
+.fade-text { opacity: 1; transition: opacity 0.4s ease-in-out; }
+.fade-text.c-is-hidden { opacity: 0;}
