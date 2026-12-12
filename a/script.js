@@ -116,17 +116,21 @@ function appendBubble(text, side, file, progress) {
     bubble.className = `is-flex is-flex-direction-column is-align-items-flex-${isSent?"end":"start"}`;
     
     if ( file ) {
+        let size = file.size/(1024*1024) < 1?Math.round(file.size/1024)+" KB":Math.round(file.size/(1024*1024))+" MB";
         console.log( "FILE", file );
         const fileName = file.name;
         let ext = fileName.split(".");
         ext = ext[ext.length-1];
         const a = document.createElement("a");
+        a.dataset.size = size;
+        a.classList.add("is-relative","file-link");
         const blob = new Blob([file], { type: file.type });
         a.href = URL.createObjectURL( blob );
         a.download = fileName;
         const img = document.createElement("img");
         img.className = "bubble-img";
         img.src = file.type.startsWith("image")?a.href:"https://placehold.co/200x200/EEE/31343C?font=playfair-display&text="+ext;
+        a.dataset.progress = (progress || 0) *100;
         a.append( img );
         bubble.append( a );
     }
@@ -136,6 +140,7 @@ function appendBubble(text, side, file, progress) {
     content.dataset.progress = (progress || 0) *100;
     content.innerHTML = DOMPurify.sanitize( marked.parse( text ) );
     bubble.appendChild(content);
+    if ( file && file.type.startsWith("image") ) content.classList.add("is-hidden");
 
     const ts = document.createElement("div");
     ts.className = "bubble-ts";
@@ -160,10 +165,13 @@ function appendBubble(text, side, file, progress) {
     } else {
         row.append(bubble, cpBtn, ts);
     }
+    row.dataset.type = file?(file.type.startsWith("image")?"image":"file"):"text";
 
     bubbleList.appendChild(row);
-    chatStream.scrollTop = chatStream.scrollHeight;
     msgs.set( hashCode(text+side), row );
+    setTimeout(() => {
+        chatStream.scrollTop = chatStream.scrollHeight+200;
+    }, 100);
     return row;
 }
 
@@ -223,15 +231,18 @@ async function connectRoom(code) {
     });
     
     textAction.onReceiveProgress( (prog, {metadata}) => {
+        console.log( "PROGRESS", prog, metadata );
         if ( prog == 1 ) {
             let el = msgs.get( hashCode(metadata.name+"receive") );
             el?.remove();
             return;
         }
         appendBubble( metadata.name, "receive", null, prog );
+        return true;
     });
     
     textAction.onMessage((payload, d) => {
+        console.log( "MESSAGE", payload, d );
         if (typeof payload === "string" && payload.trim()) {
             appendBubble(payload, "received");
         } else {
@@ -287,16 +298,20 @@ async function sendFile( f, type, dontsend ) {
         return;
     }
     try {
+        let size = f.size/(1024*1024) < 1?Math.round(f.size/1024)+"KB":Math.round(f.size/(1024*1024))+"MB";
         let fname = randomCode()+"-"+f.name;
-        const row = appendBubble( `**Name**: ${fname}\n\n**Size**: ${Math.round(f.size/(1024))}KB`, type || "sent", f );
+        const row = appendBubble( fname, (type || "sent"), f );
         if ( !dontsend ) {
             await textAction.send( f, {
                 metadata: { name:fname, type: f.type, size: f.size },
                 onProgress: p => {
                     //console.log( "CHECK PROF", p );
                     row.querySelector(".bubble").dataset.progress = p*100;
-                    if ( p == 1 ) row.querySelector(".bubble").dataset.progress = 0;
-
+                    row.querySelector(".file-link").dataset.progress = p*100;
+                    if ( p == 1 ) {
+                        row.querySelector(".bubble").dataset.progress = 0;
+                        row.querySelector(".file-link").dataset.progress = 0;
+                    }
                 }
             });
         

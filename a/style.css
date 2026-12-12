@@ -2,6 +2,7 @@ html,
 body {
     height: 100dvh;
     overflow: hidden;
+    scroll-behavior: smooth;
 }
 .ms-icon {
     font-family: "Material Symbols Outlined";
@@ -36,9 +37,11 @@ footer {
     resize: none;
     border-radius: 32px;
 }
-#chatStream { transition: all 0.5s ease; }
+#chatStream { transition: all 0.5s ease; scroll-behavior: smooth; }
 
 #copyLinkBtn span, #copyCodeBtn span { pointer-events: none; }
+
+.bubble-row:not([data-type=text]) .bubble-btn { display: none; }
 
 .bubble-row, .bubble-row .bubble {
     position: relative;
@@ -55,6 +58,30 @@ footer {
     padding: 2px 6px;
     content: attr(data-count);
 }
+.bubble-row.bubble-right a[data-size]::after { right: 20px; }
+.bubble-row.bubble-right a { text-align: right; }
+.bubble-row.bubble-left a[data-size]::after { left: 20px; }
+.bubble-row .file-link[data-size]::after {
+    content: attr(data-size);
+    position: absolute;
+    top: 20px;
+    backdrop-filter: blur(22px);
+    padding: 4px 8px;
+    font-weight: bold;
+    color: #000;
+    border-radius: 16px;
+    font-size: 10px;
+}
+.bubble-row .file-link[data-progress]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    border-bottom: solid 2px #000;
+    transition: all 1s ease;
+    width: attr(data-progress %, 0%);
+}
+
 .bubble-row .bubble:before {
     content: "";
     position: absolute;
@@ -64,6 +91,7 @@ footer {
     transition: all 1s ease;
     width: attr(data-progress %, 0%);
 }
+
 .bubble-row .msg-text {
     word-break: break-word;
     font-size: x-small;
@@ -86,6 +114,8 @@ footer {
     max-width: 80%;
     object-fit: cover;
 }
+.bubble-row[data-type=image].bubble-left .bubble-img { border-radius: 32px; }
+.bubble-row[data-type=image].bubble-right .bubble-img { border-radius: 32px; }
 .bubble-row.bubble-left .bubble-img { border-radius: 32px 32px 32px 6px; }
 .bubble-row.bubble-right .bubble-img { border-radius: 32px 32px 6px 32px; }
 .bubble-row.bubble-left:has(.bubble-img) .bubble { border-radius: 6px 32px 32px 32px; }
