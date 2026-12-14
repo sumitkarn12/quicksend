@@ -43,9 +43,7 @@ footer {
 
 .bubble-row:not([data-type=text]) .bubble-btn { display: none; }
 
-.bubble-row, .bubble-row .bubble {
-    position: relative;
-}
+.bubble-row, .bubble-row .bubble { position: relative; }
 .bubble-row .bubble[data-count]::after {
     position: absolute;
     top: 0;
@@ -76,10 +74,11 @@ footer {
     content: "";
     position: absolute;
     left: 0;
-    bottom: 0;
-    border-bottom: solid 2px #000;
+    top: 0;
+    border-bottom: solid 12px #000;
     transition: all 1s ease;
     width: attr(data-progress %, 0%);
+    z-index: 10;
 }
 
 .bubble-row .bubble:before {
@@ -102,29 +101,34 @@ footer {
     font-size: 8px;
     color: gray;
     opacity: 0.6;
-    /*
+}
+.bubble-row .bubble-img {
+    max-height: 180px;
+    max-width: 180px;
+    object-fit: cover;
+}
+.bubble-row .caption {
+    font-size: 8px;
+    background-color: #000;
+    color: #ffffff;
+    padding: 3px 16px;
     position: absolute;
     bottom: 0;
     left: 0;
-    transform: translate(10px, 50%);
-    */
+    right: 0;
+    text-align: center;
+    word-break: break-all;
 }
-.bubble-row .bubble-img {
-    max-height: 220px;
-    max-width: 80%;
-    object-fit: cover;
-}
-.bubble-row[data-type=image].bubble-left .bubble-img { border-radius: 32px; }
-.bubble-row[data-type=image].bubble-right .bubble-img { border-radius: 32px; }
-.bubble-row.bubble-left .bubble-img { border-radius: 32px 32px 32px 6px; }
-.bubble-row.bubble-right .bubble-img { border-radius: 32px 32px 6px 32px; }
 .bubble-row.bubble-left:has(.bubble-img) .bubble { border-radius: 6px 32px 32px 32px; }
 .bubble-row.bubble-right:has(.bubble-img) .bubble { border-radius: 32px 6px 32px 32px; }
-.bubble-row .bubble { border-radius: 32px 32px 32px 32px; }
 
-#emptyNotice .column > .box {
-    height: 100%;
-}
+.bubble-group { border-radius: 16px; gap: 2px!important; }
+.bubble-group:has(.bubble-right) { text-align: right; }
+.bubble-group::before { content: attr(data-user); font-size: 10px; padding: 0 16px; }
+.bubble-row.bubble-right .bubble, .bubble-row.bubble-right .bubble-img { border-radius: 16px 8px 8px 16px; }
+.bubble-row.bubble-left .bubble, .bubble-row.bubble-left .bubble-img { border-radius: 8px 16px 16px 8px; }
+
+#emptyNotice .column > .box { height: 100%; }
 
 #emptyNotice .qr-frame {
     background-color: #ffffff;
