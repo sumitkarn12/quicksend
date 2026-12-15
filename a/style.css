@@ -29,12 +29,10 @@ footer { border-top: 1px solid gray; }
 .bubble-group:has(.bubble-right) { text-align: right; }
 .bubble-group::before { content: attr(data-user); font-size: 10px; padding: 0 16px; }
 
-.bubble-row .msg-text {
-    word-break: break-word;
-    font-size: x-small;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
+.bubble-row .msg-text { word-break: break-word; font-size: small; }
+.bubble-row .msg-text > *:last-child { margin: 0; }
 .bubble-row .bubble { user-select: none; }
+.bubble-row .bubble.jumbo-emoji { line-height: 1.2;  user-select: none; background: transparent; padding: 0 12px!important; font-size: xxx-large; }
 .bubble-row.bubble-right .bubble, .bubble-row.bubble-right .file-link { border-radius: 16px 8px 8px 16px; }
 .bubble-row.bubble-left .bubble, .bubble-row.bubble-left .file-link { border-radius: 8px 16px 16px 8px; }
 .bubble-ts { font-size: 8px; color: gray; opacity: 0.6; }

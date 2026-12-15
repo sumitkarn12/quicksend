@@ -36,7 +36,7 @@ const bubbleGroup = (() => {
         group = document.createElement("div");
         group.classList.add("bubble-group", "is-flex", "is-flex-direction-column", "is-clipped");
         group.id = randomCode().toLowerCase();
-        group.dataset.user = userId;
+        group.dataset.user = userId.split("").reverse().splice(0,5).join("").toLowerCase();
         bubbleList.append( group );
         return group;
     }
@@ -64,6 +64,8 @@ const bubbleGroup = (() => {
 })();
 const bubbleEL = (function() {
     let idx = 0;
+    const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+    const emojiRegex = /^\p{Extended_Pictographic}/u;
     function baseEL( o ) {
         const row = document.createElement("div");
         row.dataset.id = String(++idx);
@@ -74,6 +76,21 @@ const bubbleEL = (function() {
         b.append( row );
         setTimeout(() => row.scrollIntoView({ block: "end"}), 500);
         return row;
+    }
+    function isJumboEmoji(text, maxEmojis = 3) {
+      const trimmed = text.trim();
+      if (!trimmed) return false;
+
+      // Split into visual graphemes and ignore spaces between emojis
+      const graphemes = [...segmenter.segment(trimmed)]
+        .map(item => item.segment)
+        .filter(char => char.trim() !== "");
+
+      if (graphemes.length === 0 || graphemes.length > maxEmojis) {
+        return false;
+      }
+
+      return graphemes.every(char => emojiRegex.test(char));
     }
     function copyEL() {
         const cpBtn = document.createElement("button");
@@ -91,7 +108,12 @@ const bubbleEL = (function() {
             const content = document.createElement("div");
             content.className = `bubble content py-2 px-5 msg-text notification mb-0`;
             content.dataset.progress = (o.progress || 0) *100;
-            content.innerHTML = DOMPurify.sanitize( marked.parse( o.text ) );
+            if ( isJumboEmoji( o.text ) ) {
+                content.innerHTML = DOMPurify.sanitize( o.text.replaceAll(/\s+/gi, "") );
+                content.classList.add( "jumbo-emoji" );
+            } else {
+                content.innerHTML = DOMPurify.sanitize( marked.parse( o.text ) );
+            }
             const ts = document.createElement("div");
             ts.className = "bubble-ts";
             ts.textContent = o.timestamp || (new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
