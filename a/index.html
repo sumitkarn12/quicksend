@@ -44,6 +44,11 @@
                                         <span class="ms-icon">share</span>
                                     </button>
                                 </div>
+                                <div class="control">
+                                    <button class="button is-small" id="toggle-sound">
+                                        <span class="ms-icon">volume_up</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -51,9 +56,7 @@
                     <dialog id="share-dialog" class="card">
                         <div class="is-flex is-flex-direction-column">
                             <img id="qrImg" src="https://picsum.photos/200" class="p-2" />
-                            <button id="shareBtn" class="button">
-                                <span id="shareIcon" class="ms-icon">link</span>
-                            </button>
+                            <button id="shareBtn" class="button is-small">Copy link of this room</button>
                         </div>
 
                         <button commandfor="share-dialog" command="close" class="delete is-large"></button>

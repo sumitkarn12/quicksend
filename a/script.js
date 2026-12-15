@@ -1,70 +1,4 @@
 
-class ObservableMap extends Map {
-  constructor(iterable) {
-    super();
-    this.events = new EventTarget();
-
-    // Populate initial items without triggering events (optional)
-    if (iterable) {
-      for (const [key, value] of iterable) {
-        super.set(key, value);
-      }
-    }
-  }
-
-  set(key, value) {
-    const isUpdate = this.has(key);
-    const oldValue = this.get(key);
-    
-    super.set(key, value);
-
-    const eventType = isUpdate ? 'update' : 'add';
-    const detail = { key, value, ...(isUpdate && { oldValue }) };
-
-    this.events.dispatchEvent(new CustomEvent(eventType, { detail }));
-    this.events.dispatchEvent(new CustomEvent('change', { detail: { type: eventType, ...detail } }));
-
-    return this; // Preserve standard Map chaining
-  }
-
-  delete(key) {
-    if (!this.has(key)) return false;
-
-    const oldValue = this.get(key);
-    const result = super.delete(key);
-
-    if (result) {
-      const detail = { key, oldValue };
-      this.events.dispatchEvent(new CustomEvent('remove', { detail }));
-      this.events.dispatchEvent(new CustomEvent('change', { detail: { type: 'remove', ...detail } }));
-    }
-
-    return result;
-  }
-
-  clear() {
-    if (this.size === 0) return;
-
-    const entries = Array.from(this.entries());
-    super.clear();
-
-    for (const [key, oldValue] of entries) {
-      const detail = { key, oldValue };
-      this.events.dispatchEvent(new CustomEvent('remove', { detail }));
-      this.events.dispatchEvent(new CustomEvent('change', { detail: { type: 'remove', ...detail } }));
-    }
-  }
-
-  // Helper methods to match standard event listener syntax
-  addEventListener(type, listener, options) {
-    this.events.addEventListener(type, listener, options);
-  }
-
-  removeEventListener(type, listener, options) {
-    this.events.removeEventListener(type, listener, options);
-  }
-}
-
 const ALLOWED_FILE_SIZE = 25;
 const ALLOWED_MAX_CONNECTION = 4;
 const APP_ID = "quicktext.p2p.v1";
@@ -75,13 +9,13 @@ const joinBtn = document.getElementById("joinBtn");
 const newRoomBtn = document.getElementById("newRoomBtn");
 const qrImg = document.getElementById("qrImg");
 const shareBtn = document.getElementById("shareBtn");
-const shareIcon = document.getElementById("shareIcon");
 const peerTag = document.getElementById("peerTag");
 const peerCount = document.getElementById("peerCount");
 const chatStream = document.getElementById("chatStream");
 const bubbleList = document.getElementById("bubbleList");
 const emptyNotice = document.getElementById("emptyNotice");
 const emptyChatbox = document.getElementById("emptyChatbox");
+const toggleSound = document.getElementById("toggle-sound");
 const msgInput = document.getElementById("msgInput");
 const fileInput = document.getElementById("fileInput");
 const sendBtn = document.getElementById("sendBtn");
@@ -94,7 +28,7 @@ let textAction = null;
 let activeCode = "";
 let profile = null;
 const peers = new Set();
-const msgs = new ObservableMap();
+const msgs = new Map();
 const bubbleGroup = (() => {
     let group = null;
     let userId = null;
@@ -144,7 +78,7 @@ const bubbleEL = (function() {
     function copyEL() {
         const cpBtn = document.createElement("button");
         cpBtn.type = "button";
-        cpBtn.className = "bubble-btn button is-small is-white is-rounded p-1";
+        cpBtn.className = "bubble-btn button is-small is-rounded p-1";
         const cpIcon = document.createElement("span");
         cpIcon.className = "ms-icon";
         cpIcon.style.fontSize = "1rem";
@@ -155,7 +89,7 @@ const bubbleEL = (function() {
     return {
         text(o) {
             const content = document.createElement("div");
-            content.className = `bubble content py-2 px-5 msg-text notification mb-0 is-${o.isSent?"success":"info"}`;
+            content.className = `bubble content py-2 px-5 msg-text notification mb-0`;
             content.dataset.progress = (o.progress || 0) *100;
             content.innerHTML = DOMPurify.sanitize( marked.parse( o.text ) );
             const ts = document.createElement("div");
@@ -183,12 +117,12 @@ const bubbleEL = (function() {
 
             const a = document.createElement("a");
             a.dataset.size = o.size;
-            a.classList.add("is-relative","bubble-img", "file-link", "is-clipped");
+            a.classList.add("is-relative", "file-link", "is-clipped");
             const blob = new Blob([o.file], { type: o.file.type });
             a.href = URL.createObjectURL( blob );
             a.download = o.file.name;
             const img = document.createElement("img");
-            img.classList.add("image");
+            img.classList.add("image", "bubble-img");
             img.src = o.file.type.startsWith("image")?a.href:"https://placehold.co/200x200/EEE/31343C?font=playfair-display&text="+ext;
             img.setAttribute("alt", o.file.name);
             a.dataset.progress = (o.progress || 0) *100;
@@ -209,59 +143,9 @@ const bubbleEL = (function() {
             b.append( row );
             msgs.set( hashCode(o.file.name+o.isSent), row );
             return row;
-        },
-        progress(o) {
-            const p = document.createElement("p");
-            p.classList.add( "is-size-7" );
-            p.innerText = o.text;
-            const el = document.createElement("progress");
-            el.classList.add("progress", "is-small");
-            el.setAttribute("value", o.progress);
-            el.setAttribute("max", "100");
-            el.innerText = o.progress+"%";
-            const div = document.createElement("div");
-            div.classList.add( "notification", "p-3", "mb-0" );
-            div.append( p, el);
-
-            let row = baseEL( o );
-            row.append( div );
-            row.dataset.type = "progress";
-            let b = bubbleGroup.get( o.userId );
-            b.append( row );
-            msgs.set( hashCode(o.text+o.isSent), row );
-            return row;
         }
     };
 })();
-
-function throttle(fn, delay) {
-  let lastCall = 0;
-  let timeoutId = null;
-
-  return function (...args) {
-    const now = Date.now();
-    const remaining = delay - (now - lastCall);
-
-    // Clear any pending trailing call so only the latest one runs
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
-
-    if (remaining <= 0) {
-      // Leading edge: runs immediately on the first call (or after cooldown)
-      lastCall = now;
-      fn.apply(this, args);
-    } else {
-      // Trailing edge: schedules the latest call for when the cooldown finishes
-      timeoutId = setTimeout(() => {
-        lastCall = Date.now();
-        timeoutId = null;
-        fn.apply(this, args);
-      }, remaining);
-    }
-  };
-}
 
 function cleanCode(val) {
     return (val || "")
@@ -329,8 +213,11 @@ function updatePeersUi() {
 }
 
 async function connectRoom(code) {
-    const target = cleanCode(code);
-    if (target.length !== 5) return;
+    let target = cleanCode(code);
+    if (target.length !== 5) {
+        alert( `Invalid room code: ${target}\nCreating room with a random code.` );
+        target = randomCode();
+    }
     
     joinBtn.classList.add("is-loading");
 
@@ -369,7 +256,7 @@ async function connectRoom(code) {
         updatePeersUi();
         SonicFX.success();
         bubbleEL.text({
-            text: `Joined.`,
+            text: `Joined`,
             progress: 0,
             isSent: false,
             userId: userId
@@ -381,7 +268,7 @@ async function connectRoom(code) {
         updatePeersUi();
         SonicFX.click();
         bubbleEL.text({
-            text: `Left.`,
+            text: `Left`,
             progress: 0,
             isSent: false,
             userId: userId
@@ -391,32 +278,12 @@ async function connectRoom(code) {
     room.onError( err => {
         if ( err.code == "room-full" ) {
             alert( `The room with code **${activeCode}** is out of capacity. Please create a new room.` );
+        } else if ( err.code == "peer-connect-failed" ) {
+            console.log( "ERROR: [peer-connect-failed]: ", err );
         } else {
             alert( JSON.stringify( err ) );
         }
     });
-    
-    const showProgress = throttle(( prog, config ) => {
-        let el = msgs.get( hashCode("progress"+config.metadata.name+false) );
-        console.log( "RECEIVING", el, config.metadata.name );
-        if ( prog == 1 ) {
-            el?.remove();
-            console.log( "RECEIVE COMPLETED", el, config.metadata.name );
-            return;
-        }
-        if ( el ) {
-            el.querySelector(".progress").setAttribute( "value", Math.round(prog*100) );
-            return;
-        }
-        bubbleEL.progress({
-            text: "progress"+config.metadata.name,
-            isSent: false,
-            progress: Math.round(prog*100),
-            userId: config.userId
-        });
-    }, 1000);
-    
-    textAction.onReceiveProgress( (prog, config) =>  showProgress(prog, config));
     
     textAction.onMessage((payload, d) => {
         if (typeof payload === "string" && payload.trim()) {
@@ -523,13 +390,25 @@ function sendFiles( fs ) {
     }
 }
 
+toggleSound.addEventListener("click", (ev) => {
+    let ic = toggleSound.querySelector(".ms-icon");
+    let tmp = ic.textContent;
+    if ( tmp == "volume_up" ) {
+        SonicFX.setMute( true );
+        ic.textContent = "volume_off";
+    } else {
+        SonicFX.setMute( false );
+        ic.textContent = "volume_up";
+    }
+});
 shareBtn.addEventListener("click", async () => {
     if (!activeCode) return;
     await copySafe(shareUrl(activeCode));
-    shareIcon.textContent = "check";
+    let prevText = shareBtn.textContent;
+    shareBtn.textContent = "Copied";
     clearTimeout(shareBtn._t);
     shareBtn._t = setTimeout(() => {
-        shareIcon.textContent = "link";
+        shareBtn.textContent = prevText;
     }, 1200);
 });
 roomInput.addEventListener("input", () => {
