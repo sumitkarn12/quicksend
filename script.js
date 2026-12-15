@@ -97,7 +97,7 @@ document.getElementById("joinRoomForm").addEventListener("submit", (e) => {
 
 let us = new URLSearchParams( location.search );
 if ( us.has( "room" ) ) {
-    window.location.href = `https://drop.idkey.in/a/?room=${us.toString()}`;
+    window.location.href = `https://drop.idkey.in/a/?${us.toString()}`;
 }
 
 function getRandomCode( len = 5 ) {
