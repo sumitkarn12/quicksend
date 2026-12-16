@@ -15,26 +15,27 @@ html, body {
     user-select: none;
     pointer-events: none;
 }
-#roomInput {
-    width: 5.25rem;
-    text-transform: uppercase;
-}
+#roomInput { width: 5.25rem; text-transform: uppercase; height: 100%; }
 header { border-bottom: 1px solid gray; }
 footer { border-top: 1px solid gray; }
 #share-dialog .delete { position: absolute; top: 8px; right: 8px; }
 #msgInput { width: 100%; min-height: 2.65rem; max-height: 7rem; resize: none; border-radius: 32px; }
 #chatStream { transition: all 0.5s ease; scroll-behavior: smooth; }
 
-.bubble-group { border-radius: 16px; gap: 2px!important; }
-.bubble-group:has(.bubble-right) { text-align: right; }
-.bubble-group::before { content: attr(data-user); font-size: 10px; padding: 0 16px; }
+.bubble-group { gap: 2px!important; position: relative; }
+.bubble-group::before { content: attr(data-user); font-size: 10px; padding: 0 10px; }
+.bubble-group:has(.bubble-right)::before { text-align: right; right: 0; }
 
 .bubble-row .msg-text { word-break: break-word; font-size: small; }
 .bubble-row .msg-text > *:last-child { margin: 0; }
-.bubble-row .bubble { user-select: none; }
+.bubble-row .bubble { user-select: none; text-align: left; max-width: 80%; }
 .bubble-row .bubble.jumbo-emoji { line-height: 1.2;  user-select: none; background: transparent; padding: 0 12px!important; font-size: xxx-large; }
-.bubble-row.bubble-right .bubble, .bubble-row.bubble-right .file-link { border-radius: 16px 8px 8px 16px; }
-.bubble-row.bubble-left .bubble, .bubble-row.bubble-left .file-link { border-radius: 8px 16px 16px 8px; }
+.bubble-row.bubble-right .bubble, .bubble-row.bubble-right .file-link { border-radius: 16px 4px 4px 16px; }
+.bubble-row.bubble-left .bubble, .bubble-row.bubble-left .file-link { border-radius: 4px 16px 16px 4px; }
+.bubble-group>.bubble-row.bubble-right:first-of-type .bubble, .bubble-group>.bubble-row.bubble-right:first-of-type .file-link { border-top-right-radius: 16px; }
+.bubble-group>.bubble-row.bubble-right:last-of-type .bubble, .bubble-group>.bubble-row.bubble-right:last-of-type .file-link { border-bottom-right-radius: 16px; }
+.bubble-group>.bubble-row.bubble-left:first-of-type .bubble, .bubble-group>.bubble-row.bubble-left:first-of-type .file-link { border-top-left-radius: 16px; }
+.bubble-group>.bubble-row.bubble-left:last-of-type .bubble, .bubble-group>.bubble-row.bubble-left:last-of-type .file-link { border-bottom-left-radius: 16px; }
 .bubble-ts { font-size: 8px; color: gray; opacity: 0.6; }
 
 .bubble-row.bubble-right a[data-size]::after { right: 20px; }

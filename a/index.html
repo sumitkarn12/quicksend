@@ -23,44 +23,38 @@
                                 <span id="peerCount">0</span>
                             </span>
                         </div>
-
-                        <div class="columns is-1">
-                            <div class="column field has-addons mb-0">
+                        
+                        <div class="is-flex is-gap-1">
+                            <div class="field has-addons mb-0">
                                 <div class="control">
                                     <input id="roomInput" class="input is-small" type="text" maxlength="5" />
                                 </div>
                                 <div class="control">
-                                    <button id="joinBtn" class="button is-small">
+                                    <button id="joinBtn" class="button is-small" style="height: 100%;">
                                         <span class="ms-icon">login</span>
                                     </button>
                                 </div>
-                                <div class="control">
-                                    <button id="newRoomBtn" class="button is-small">
-                                        <span class="ms-icon">refresh</span>
-                                    </button>
-                                </div>
-                                <div class="control">
-                                    <button class="button is-small" command="show-modal" commandfor="share-dialog">
-                                        <span class="ms-icon">share</span>
-                                    </button>
-                                </div>
-                                <div class="control">
-                                    <button class="button is-small" id="toggle-sound">
-                                        <span class="ms-icon">volume_up</span>
-                                    </button>
-                                </div>
                             </div>
+                            
+                            <div class="dropdown is-right" id="ctx-menu">
+                              <div class="dropdown-trigger">
+                                <button class="button is-small" aria-haspopup="true" aria-controls="dropdown-menu">
+                                  <span class="ms-icon">more_vert</span>
+                                </button>
+                              </div>
+                              <div class="dropdown-menu" id="dropdown-menu" role="menu">
+                                <div class="dropdown-content">
+                                    <button id="newRoomBtn" class="is-small dropdown-item">Create new room</button>
+                                    <button id="show-join-options" class="is-small dropdown-item">Share this room</button>
+                                    <button class="is-small dropdown-item" id="toggle-sound">Turn OFF sound</button>
+                                </div>
+                              </div>
+                            </div>
+                                                        
+                            
                         </div>
+
                     </div>
-
-                    <dialog id="share-dialog" class="card">
-                        <div class="is-flex is-flex-direction-column">
-                            <img id="qrImg" src="https://picsum.photos/200" class="p-2" />
-                            <button id="shareBtn" class="button is-small">Copy link of this room</button>
-                        </div>
-
-                        <button commandfor="share-dialog" command="close" class="delete is-large"></button>
-                    </dialog>
                 </div>
             </header>
 
@@ -133,11 +127,7 @@
                         <input type="file" class="is-hidden" id="fileInput" />
                         <div class="field mb-0" style="flex: 1 1 auto">
                             <div class="control">
-                                <textarea
-                                    id="msgInput"
-                                    class="textarea is-small"
-                                    rows="1"
-                                    placeholder="Type a message"></textarea>
+                                <textarea id="msgInput" class="textarea is-small" rows="1" placeholder="Type a message"></textarea>
                             </div>
                         </div>
                         <button type="button" id="sendBtn" class="button is-rounded px-3" style="height: 2.65rem">

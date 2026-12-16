@@ -8,7 +8,7 @@ const roomInput = document.getElementById("roomInput");
 const joinBtn = document.getElementById("joinBtn");
 const newRoomBtn = document.getElementById("newRoomBtn");
 const qrImg = document.getElementById("qrImg");
-const shareBtn = document.getElementById("shareBtn");
+const showJoinOptions = document.getElementById("show-join-options");
 const peerTag = document.getElementById("peerTag");
 const peerCount = document.getElementById("peerCount");
 const chatStream = document.getElementById("chatStream");
@@ -27,6 +27,7 @@ let room = null;
 let textAction = null;
 let activeCode = "";
 let profile = null;
+
 const peers = new Set();
 const msgs = new Map();
 const bubbleGroup = (() => {
@@ -36,7 +37,7 @@ const bubbleGroup = (() => {
         group = document.createElement("div");
         group.classList.add("bubble-group", "is-flex", "is-flex-direction-column", "is-clipped");
         group.id = randomCode().toLowerCase();
-        group.dataset.user = userId.split("").reverse().splice(0,5).join("").toLowerCase();
+        group.dataset.user = userId.slice(-5).toLowerCase();
         bubbleList.append( group );
         return group;
     }
@@ -106,7 +107,7 @@ const bubbleEL = (function() {
     return {
         text(o) {
             const content = document.createElement("div");
-            content.className = `bubble content py-2 px-5 msg-text notification mb-0`;
+            content.className = `bubble content py-2 px-5 msg-text notification is-primary mb-0`;
             content.dataset.progress = (o.progress || 0) *100;
             if ( isJumboEmoji( o.text ) ) {
                 content.innerHTML = DOMPurify.sanitize( o.text.replaceAll(/\s+/gi, "") );
@@ -170,10 +171,7 @@ const bubbleEL = (function() {
 })();
 
 function cleanCode(val) {
-    return (val || "")
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .slice(0, 5);
+    return (val || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
 }
 
 function randomCode() {
@@ -209,11 +207,12 @@ async function copySafe(text) {
     }
 }
 
-function refreshQr() {
+function refreshQr( get_url_only ) {
     const target = shareUrl(activeCode);
     const params = new URLSearchParams({ data: target, size: "220x220", margin: "8" });
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?${params.toString()}`;
-    document.querySelector(`#emptyNotice .qr-frame img`).src = `https://api.qrserver.com/v1/create-qr-code/?${params.toString()}`;
+    const qrURL = `https://api.qrserver.com/v1/create-qr-code/?${params.toString()}`;
+    if ( get_url_only ) return qrURL;
+    document.querySelector(`#emptyNotice .qr-frame img`).src = qrURL;
 }
 
 function updatePeersUi() {
@@ -268,8 +267,8 @@ async function connectRoom(code) {
         profile = await room.getSelf();
     } catch( e ) {
         console.log( "ERROR JOINING ROOM", e );
-        alert( "ERRO JOINING ROOM" );
-    }
+        alert( "ERROR JOINING ROOM" );
+    }   
 
     textAction = room.makeAction("text");
 
@@ -277,24 +276,14 @@ async function connectRoom(code) {
         peers.add(userId);
         updatePeersUi();
         SonicFX.success();
-        bubbleEL.text({
-            text: `Joined`,
-            progress: 0,
-            isSent: false,
-            userId: userId
-        });
+        bubbleEL.text({ text: `Joined`, progress: 0, isSent: false, userId: userId });
     });
 
     room.onUserLeave(({userId}) => {
         peers.delete(userId);
         updatePeersUi();
         SonicFX.click();
-        bubbleEL.text({
-            text: `Left`,
-            progress: 0,
-            isSent: false,
-            userId: userId
-        });
+        bubbleEL.text({ text: `Left`, progress: 0, isSent: false, userId: userId });
     });
     
     room.onError( err => {
@@ -309,26 +298,12 @@ async function connectRoom(code) {
     
     textAction.onMessage((payload, d) => {
         if (typeof payload === "string" && payload.trim()) {
-            bubbleEL.text({
-                text: payload,
-                isSent: false,
-                userId: d.userId,
-                progress: 0
-            });
+            bubbleEL.text({ text: payload, isSent: false, userId: d.userId, progress: 0 });
         } else {
             const blob = new Blob([payload], {type: d.metadata.type});
-            const myFile = new File([blob], d.metadata.name, {
-              type: blob.type,
-              lastModified: Date.now(),
-            });
+            const myFile = new File([blob], d.metadata.name, { type: blob.type, lastModified: Date.now() });
             let size = myFile.size/(1024*1024) < 1?Math.round(myFile.size/1024)+"KB":Math.round(myFile.size/(1024*1024))+"MB";
-            let row = bubbleEL.image({
-                file: myFile,
-                isSent: false,
-                size: size,
-                userId: d.userId,
-                progress: 0
-            });
+            let row = bubbleEL.image({ file: myFile, isSent: false, size: size, userId: d.userId, progress: 0 });
         }
         SonicFX.unlock();
     });
@@ -346,12 +321,7 @@ function sendCurrentText() {
     const val = msgInput.value.trim();
     if (!val || !textAction) return;
     textAction.send(val);
-    bubbleEL.text({
-        text: val,
-        isSent: true,
-        userId: profile.userId,
-        progress: 0
-    });
+    bubbleEL.text({ text: val, isSent: true, userId: profile.userId, progress: 0 });
     msgInput.value = "";
 }
 
@@ -412,26 +382,16 @@ function sendFiles( fs ) {
     }
 }
 
+document.querySelector("#ctx-menu").addEventListener("click", ev =>  ev.currentTarget.classList.toggle("is-active") );
 toggleSound.addEventListener("click", (ev) => {
-    let ic = toggleSound.querySelector(".ms-icon");
-    let tmp = ic.textContent;
-    if ( tmp == "volume_up" ) {
+    let tmp = ev.currentTarget.textContent;
+    if ( tmp == "Turn OFF sound" ) {
         SonicFX.setMute( true );
-        ic.textContent = "volume_off";
+        ev.currentTarget.textContent = "Turn ON sound";
     } else {
         SonicFX.setMute( false );
-        ic.textContent = "volume_up";
+        ev.currentTarget.textContent = "Turn OFF sound";
     }
-});
-shareBtn.addEventListener("click", async () => {
-    if (!activeCode) return;
-    await copySafe(shareUrl(activeCode));
-    let prevText = shareBtn.textContent;
-    shareBtn.textContent = "Copied";
-    clearTimeout(shareBtn._t);
-    shareBtn._t = setTimeout(() => {
-        shareBtn.textContent = prevText;
-    }, 1200);
 });
 roomInput.addEventListener("input", () => {
     roomInput.value = cleanCode(roomInput.value);
@@ -452,6 +412,24 @@ msgInput.addEventListener("keydown", (e) => {
 });
 sendBtn.addEventListener("click", sendCurrentText);
 attachmentBtn.addEventListener("click", (e)=> fileInput.click());
+showJoinOptions.addEventListener( "click", ev => {
+    bubbleEL.text({
+        text: `**Choose one of the below to join this room**`,
+        progress: 0, userId: "tuffy", isSent: false
+    });
+    bubbleEL.text({
+        text: `Scan the below QR code\n\n![Scan to join](${refreshQr( true )})`,
+        progress: 0, userId: "tuffy", isSent: false
+    });
+    bubbleEL.text({
+        text: `Open the link mentioned below in another device\n\n[${location.href}](${location.href})`,
+        progress: 0, userId: "tuffy", isSent: false
+    });
+    bubbleEL.text({
+        text: `* Open [${location.origin}](${location.origin})\n* Click **Join Room**\n* Enter the code `+"`"+(new URLSearchParams(location.search)).get("room")+"`\n* Click **Open Room**",
+        progress: 0, userId: "tuffy", isSent: false
+    });
+});
 
 fileInput.addEventListener("change", async e => {
     await sendFile( e.target.files[0] );
