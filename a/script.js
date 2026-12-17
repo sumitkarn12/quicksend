@@ -147,6 +147,7 @@ const bubbleEL = (function() {
                 cpIcon.textContent = "undo";
                 let _t = setTimeout(() => {
                     let rows = el.parentElement.children;
+                    console.log( "SIBLINGS", rows, rows.length );
                     if ( rows.length <= 1 ) {
                         let grp = el.closest(".bubble-group");
                         let currentGroup = bubbleGroup.get( bubbleGroup.currentUser() );
@@ -156,7 +157,7 @@ const bubbleEL = (function() {
                     removingMsgs.delete( elId );
                     console.log( "Removed", el.id, removingMsgs );
                 }, REMOVE_UNDO_TIMEOUT * 1000 );
-                removingMsgs.set( el.id, { el, _t });
+                removingMsgs.set( elId, { el, _t });
                 console.log( "Removing", elId, removingMsgs );
             });
 
