@@ -41,9 +41,11 @@ const bubbleGroup = (() => {
         let content = document.createElement("div");
         content.classList.add("bubble-content", "is-flex", "is-flex-direction-column", "is-flex-grow-1");
         let avatar = document.createElement("img");
-        avatar.src = `https://i.pravatar.cc/50?u=${userId}`;
+        avatar.src = `https://narkis.ai/api/avatar?seed=${hashCode(userId.slice(-5))}&size=62`;
+        //avatar.src = `https://i.pravatar.cc/50?u=${userId}`;
         avatar.setAttribute("alt",  userId);
-        avatar.classList.add("bubble-avatar");
+        avatar.classList.add("bubble-avatar", "skeleton-img");
+        avatar.addEventListener("load", e => e.target.classList.remove("skeleton-img") );
         if ( profile.userId !== userId ) {
             group.append( avatar, content );
         } else {
@@ -81,7 +83,7 @@ const bubbleEL = (function() {
     function baseEL( o ) {
         const row = document.createElement("div");
         row.dataset.id = String(++idx);
-        row.className = `bubble-row animate__animated animate__slideInUp animate__faster is-flex is-align-items-center is-gap-1 ${o.isSent ? "bubble-right" : "bubble-left"}`;
+        row.className = `bubble-row is-flex is-align-items-center is-gap-1 ${o.isSent ? "bubble-right scale-up-br" : "bubble-left scale-up-bl"}`;
         if (o.isSent)
             row.classList.add("is-flex-direction-row-reverse");
         let b = bubbleGroup.get( o.userId );
