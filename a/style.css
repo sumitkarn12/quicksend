@@ -143,7 +143,7 @@ footer { border-top: 1px solid gray; }
   animation: shimmer 1.5s infinite linear;
 }
 
-.removing { opacity: 0.5; }
+.removing { opacity: 0.5!important; }
 
 
 

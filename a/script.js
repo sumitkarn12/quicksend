@@ -74,6 +74,10 @@ const bubbleGroup = (() => {
         },
         currentUser() {
             return userId;
+        },
+        reset() {
+            userId = null;
+            group = null;
         }
     };
 })();
@@ -142,7 +146,13 @@ const bubbleEL = (function() {
                 }
                 cpIcon.textContent = "undo";
                 let _t = setTimeout(() => {
-                    el.remove();
+                    let rows = el.parentElement.children;
+                    if ( rows.length <= 1 ) {
+                        let grp = el.closest(".bubble-group");
+                        let currentGroup = bubbleGroup.get( bubbleGroup.currentUser() );
+                        if ( grp == currentGroup ) bubbleGroup.reset();
+                        grp.remove();
+                    } else el.remove();
                     removingMsgs.delete( elId );
                     console.log( "Removed", el.id, removingMsgs );
                 }, REMOVE_UNDO_TIMEOUT * 1000 );
