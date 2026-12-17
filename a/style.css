@@ -15,6 +15,8 @@ html, body {
     user-select: none;
     pointer-events: none;
 }
+#user-avatar { --s: 32px; height: var(--s); width: var(--s); }
+
 #roomInput { width: 5.25rem; text-transform: uppercase; height: 100%; }
 header { border-bottom: 1px solid gray; }
 footer { border-top: 1px solid gray; }
@@ -23,7 +25,7 @@ footer { border-top: 1px solid gray; }
 #chatStream { transition: all 0.5s ease; scroll-behavior: smooth; }
 
 .bubble-group { gap: 4px!important; position: relative; }
-.bubble-group .bubble-avatar { --s: 32px; height: var(--s); width: var(--s); border-radius: 50%; object-fit: cover; }
+.bubble-avatar { --s: 32px; height: var(--s); width: var(--s); border-radius: 50%; object-fit: cover; }
 .bubble-group .bubble-content { max-width: 100%; min-width: 0; overflow-wrap: break-word; gap: 2px; }
 .bubble-group .bubble-content:empty::after { content: "Message deleted!"; background: lightgray; color: #000;
     padding: 4px 16px;
@@ -142,10 +144,6 @@ footer { border-top: 1px solid gray; }
   background-repeat: no-repeat;
   animation: shimmer 1.5s infinite linear;
 }
-
-.removing { opacity: 0.5!important; }
-
-
 
 /* Animations */
 /* ----------------------------------------------

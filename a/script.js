@@ -32,6 +32,7 @@ let profile = null;
 const peers = new Set();
 const msgs = new Map();
 const removingMsgs = new Map();
+const fileStore = [];
 const bubbleGroup = (() => {
     let group = null;
     let userId = null;
@@ -42,16 +43,15 @@ const bubbleGroup = (() => {
         group.dataset.user = userId.slice(-5).toLowerCase();
         let content = document.createElement("div");
         content.classList.add("bubble-content", "is-flex", "is-flex-direction-column", "is-flex-grow-1");
-        let avatar = document.createElement("img");
-        avatar.src = `https://narkis.ai/api/avatar?seed=${hashCode(userId.slice(-5))}&size=62`;
-        //avatar.src = `https://i.pravatar.cc/50?u=${userId}`;
-        avatar.setAttribute("alt",  userId);
-        avatar.classList.add("bubble-avatar", "skeleton-img");
-        avatar.addEventListener("load", e => e.target.classList.remove("skeleton-img") );
+        let avatar = getUserAvatar( userId );
         if ( profile.userId === userId ) {
             group.classList.add("is-flex-direction-row-reverse");
         }
-        group.append( avatar, content );
+        if ( userId === profile.userId ) {
+            group.append( content );
+        } else {
+            group.append( avatar, content );
+        }
         bubbleList.append( group );
         return group;
     }
@@ -122,47 +122,6 @@ const bubbleEL = (function() {
         cpBtn.appendChild(cpIcon);
         return cpBtn;
     }
-    function removeEL() {
-        const remBtn = document.createElement("button");
-        remBtn.type = "button";
-        remBtn.className = "bubble-btn button is-small is-rounded p-1";
-        const cpIcon = document.createElement("span");
-        cpIcon.className = "ms-icon";
-        cpIcon.style.fontSize = "1rem";
-        cpIcon.textContent = "delete";
-        remBtn.appendChild(cpIcon);
-            remBtn.addEventListener("click", ( e ) => {
-                let el = e.currentTarget.closest( ".bubble-row" );
-                el.classList.add("removing");
-                let elId = el.dataset.id;
-                if ( removingMsgs.has( elId ) ) {
-                    let a = removingMsgs.get( elId );
-                    clearTimeout( a._t );
-                    a.el.classList.remove("removing");
-                    removingMsgs.delete( elId );
-                    cpIcon.textContent = "delete";
-                    console.log( "Not Removing", elId, removingMsgs );
-                    return;                    
-                }
-                cpIcon.textContent = "undo";
-                let _t = setTimeout(() => {
-                    let rows = el.parentElement.children;
-                    console.log( "SIBLINGS", rows, rows.length );
-                    if ( rows.length <= 1 ) {
-                        let grp = el.closest(".bubble-group");
-                        let currentGroup = bubbleGroup.get( bubbleGroup.currentUser() );
-                        if ( grp == currentGroup ) bubbleGroup.reset();
-                        grp.remove();
-                    } else el.remove();
-                    removingMsgs.delete( elId );
-                    console.log( "Removed", el.id, removingMsgs );
-                }, REMOVE_UNDO_TIMEOUT * 1000 );
-                removingMsgs.set( elId, { el, _t });
-                console.log( "Removing", elId, removingMsgs );
-            });
-
-        return remBtn;
-    }
     return {
         text(o) {
             const content = document.createElement("div");
@@ -184,9 +143,8 @@ const bubbleEL = (function() {
                 cpIcon.textContent = "check";
                 setTimeout(() => (cpIcon.textContent = "content_copy"), 1000);
             });
-            let remBtn = removeEL();
             let row = baseEL( o );
-            row.append( content, cpBtn, remBtn, ts );
+            row.append( content, cpBtn, ts );
             row.dataset.type = "text";
             msgs.set( hashCode(o.text+o.isSent), row );
             return row;
@@ -218,13 +176,23 @@ const bubbleEL = (function() {
             ts.className = "bubble-ts";
             ts.textContent = o.timestamp || (new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
             let row = baseEL( o );
-            row.append( a, removeEL(), ts );
+            row.append( a, ts );
             row.dataset.type = "image";
             msgs.set( hashCode(o.file.name+o.isSent), row );
             return row;
         }
     };
 })();
+
+function getUserAvatar( userId ) {
+    let avatar = document.createElement("img");
+    avatar.src = `https://narkis.ai/api/avatar?seed=${hashCode(userId.slice(-5))}&size=62`;
+    //avatar.src = `https://i.pravatar.cc/50?u=${userId}`;
+    avatar.setAttribute("alt",  userId);
+    avatar.classList.add("bubble-avatar", "skeleton-img");
+    avatar.addEventListener("load", e => e.target.classList.remove("skeleton-img") );
+    return avatar;
+}
 
 function cleanCode(val) {
     return (val || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
@@ -321,6 +289,8 @@ async function connectRoom(code) {
     try {
         room = joinRoomFn({ appId: APP_ID, maxUsers: ALLOWED_MAX_CONNECTION }, target);
         profile = await room.getSelf();
+        document.querySelector("#user-avatar").innerHTML = "";
+        document.querySelector("#user-avatar").append( getUserAvatar( profile.userId ) );
     } catch( e ) {
         console.log( "ERROR JOINING ROOM", e );
         toast.error( "ERROR JOINING ROOM" );
@@ -361,6 +331,7 @@ async function connectRoom(code) {
             const myFile = new File([blob], d.metadata.name, { type: blob.type, lastModified: Date.now() });
             let size = myFile.size/(1024*1024) < 1?Math.round(myFile.size/1024)+"KB":Math.round(myFile.size/(1024*1024))+"MB";
             let row = bubbleEL.image({ file: myFile, isSent: false, size: size, userId: d.userId, progress: 0 });
+            fileStore.push({ file: myFile, userId: d.userId });
         }
         SonicFX.unlock();
     });
@@ -424,6 +395,7 @@ async function sendFile( f, type, dontsend ) {
                 }
             }
         });
+        fileStore.push({ file: f, userId: profile.userId });
     } catch(e){
         console.log( e );
     }
@@ -478,18 +450,24 @@ showJoinOptions.addEventListener( "click", ev => {
         text: `**Choose one of the below to join this room**`,
         progress: 0, userId: "tuffy", isSent: false
     });
-    bubbleEL.text({
-        text: `Scan the below QR code\n\n![Scan to join](${refreshQr( true )})`,
-        progress: 0, userId: "tuffy", isSent: false
-    });
-    bubbleEL.text({
-        text: `Open the link mentioned below in another device\n\n[${location.href}](${location.href})`,
-        progress: 0, userId: "tuffy", isSent: false
-    });
-    bubbleEL.text({
-        text: `* Open [${location.origin}](${location.origin})\n* Click **Join Room**\n* Enter the code `+"`"+(new URLSearchParams(location.search)).get("room")+"`\n* Click **Open Room**",
-        progress: 0, userId: "tuffy", isSent: false
-    });
+    setTimeout(() => {
+        bubbleEL.text({
+            text: `Scan the below QR code\n\n![Scan to join](${refreshQr( true )})`,
+            progress: 0, userId: "tuffy", isSent: false
+        });
+    }, 500*1);
+    setTimeout(() => {
+        bubbleEL.text({
+            text: `Open the link mentioned below in another device\n\n[${location.href}](${location.href})`,
+            progress: 0, userId: "tuffy", isSent: false
+        });
+    }, 500*2);
+    setTimeout(() => {
+        bubbleEL.text({
+            text: `* Open [${location.origin}](${location.origin})\n* Click **Join Room**\n* Enter the code `+"`"+(new URLSearchParams(location.search)).get("room")+"`\n* Click **Open Room**",
+            progress: 0, userId: "tuffy", isSent: false
+        });
+    }, 500*3);
 });
 
 fileInput.addEventListener("change", async e => {
@@ -539,7 +517,9 @@ document.querySelector("#clearChat").addEventListener( "click", ev => {
             label: "Yes! Clear chat.",
             onClick: f => {
                 msgs.clear();
+                fileStore.length = 0;
                 bubbleList.querySelectorAll(".bubble-group").forEach( e => e.remove() );
+                bubbleGroup.reset();
                 toast.info("Chat cleared");
             }
         }
