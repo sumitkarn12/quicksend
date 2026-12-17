@@ -25,7 +25,15 @@ footer { border-top: 1px solid gray; }
 .bubble-group { gap: 4px!important; position: relative; }
 .bubble-group .bubble-avatar { --s: 32px; height: var(--s); width: var(--s); border-radius: 50%; object-fit: cover; }
 .bubble-group .bubble-content { max-width: 100%; min-width: 0; overflow-wrap: break-word; gap: 2px; }
+.bubble-group .bubble-content:empty::after { content: "Message deleted!"; background: lightgray; color: #000;
+    padding: 4px 16px;
+    font-size: small;
+    border-radius: 16px;
+    width: fit-content;
+}
+.bubble-group.is-flex-direction-row-reverse .bubble-content:empty::after { align-self: flex-end; }
 
+.bubble-row { opacity: 1; transition: all 0.5s ease; }
 .bubble-row .msg-text { word-break: break-word; font-size: small; }
 .bubble-row .msg-text > *:last-child { margin: 0; }
 .bubble-row .bubble { user-select: none; text-align: left; max-width: 80%; transition: all 0.5s ease; }
@@ -134,6 +142,8 @@ footer { border-top: 1px solid gray; }
   background-repeat: no-repeat;
   animation: shimmer 1.5s infinite linear;
 }
+
+.removing { opacity: 0.5; }
 
 
 

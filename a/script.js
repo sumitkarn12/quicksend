@@ -1,5 +1,6 @@
 
 const ALLOWED_FILE_SIZE = 25;
+const REMOVE_UNDO_TIMEOUT = 10;
 const ALLOWED_MAX_CONNECTION = 4;
 const APP_ID = "quicktext.p2p.v1";
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -30,6 +31,7 @@ let profile = null;
 
 const peers = new Set();
 const msgs = new Map();
+const removingMsgs = new Map();
 const bubbleGroup = (() => {
     let group = null;
     let userId = null;
@@ -46,11 +48,10 @@ const bubbleGroup = (() => {
         avatar.setAttribute("alt",  userId);
         avatar.classList.add("bubble-avatar", "skeleton-img");
         avatar.addEventListener("load", e => e.target.classList.remove("skeleton-img") );
-        if ( profile.userId !== userId ) {
-            group.append( avatar, content );
-        } else {
-            group.append( content, avatar );
+        if ( profile.userId === userId ) {
+            group.classList.add("is-flex-direction-row-reverse");
         }
+        group.append( avatar, content );
         bubbleList.append( group );
         return group;
     }
@@ -117,6 +118,40 @@ const bubbleEL = (function() {
         cpBtn.appendChild(cpIcon);
         return cpBtn;
     }
+    function removeEL() {
+        const remBtn = document.createElement("button");
+        remBtn.type = "button";
+        remBtn.className = "bubble-btn button is-small is-rounded p-1";
+        const cpIcon = document.createElement("span");
+        cpIcon.className = "ms-icon";
+        cpIcon.style.fontSize = "1rem";
+        cpIcon.textContent = "delete";
+        remBtn.appendChild(cpIcon);
+            remBtn.addEventListener("click", ( e ) => {
+                let el = e.currentTarget.closest( ".bubble-row" );
+                el.classList.add("removing");
+                let elId = el.dataset.id;
+                if ( removingMsgs.has( elId ) ) {
+                    let a = removingMsgs.get( elId );
+                    clearTimeout( a._t );
+                    a.el.classList.remove("removing");
+                    removingMsgs.delete( elId );
+                    cpIcon.textContent = "delete";
+                    console.log( "Not Removing", elId, removingMsgs );
+                    return;                    
+                }
+                cpIcon.textContent = "undo";
+                let _t = setTimeout(() => {
+                    el.remove();
+                    removingMsgs.delete( elId );
+                    console.log( "Removed", el.id, removingMsgs );
+                }, REMOVE_UNDO_TIMEOUT * 1000 );
+                removingMsgs.set( el.id, { el, _t });
+                console.log( "Removing", elId, removingMsgs );
+            });
+
+        return remBtn;
+    }
     return {
         text(o) {
             const content = document.createElement("div");
@@ -138,11 +173,10 @@ const bubbleEL = (function() {
                 cpIcon.textContent = "check";
                 setTimeout(() => (cpIcon.textContent = "content_copy"), 1000);
             });
+            let remBtn = removeEL();
             let row = baseEL( o );
-            row.append( content, cpBtn, ts );
+            row.append( content, cpBtn, remBtn, ts );
             row.dataset.type = "text";
-            //let b = bubbleGroup.get( o.userId );
-            //b.append( row );
             msgs.set( hashCode(o.text+o.isSent), row );
             return row;
         },
@@ -173,7 +207,7 @@ const bubbleEL = (function() {
             ts.className = "bubble-ts";
             ts.textContent = o.timestamp || (new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
             let row = baseEL( o );
-            row.append( a, ts );
+            row.append( a, removeEL(), ts );
             row.dataset.type = "image";
             msgs.set( hashCode(o.file.name+o.isSent), row );
             return row;
@@ -247,7 +281,7 @@ function updatePeersUi() {
 async function connectRoom(code) {
     let target = cleanCode(code);
     if (target.length !== 5) {
-        alert( `Invalid room code: ${target}\nCreating room with a random code.` );
+        toast.error( `Invalid room code: '${target}' Creating room with a random code.`);
         target = randomCode();
     }
     
@@ -278,7 +312,7 @@ async function connectRoom(code) {
         profile = await room.getSelf();
     } catch( e ) {
         console.log( "ERROR JOINING ROOM", e );
-        alert( "ERROR JOINING ROOM" );
+        toast.error( "ERROR JOINING ROOM" );
     }   
 
     textAction = room.makeAction("text");
@@ -299,11 +333,12 @@ async function connectRoom(code) {
     
     room.onError( err => {
         if ( err.code == "room-full" ) {
-            alert( `The room with code **${activeCode}** is out of capacity. Please create a new room.` );
+            toast.error( `The room with code '${activeCode}' is out of capacity. Please create a new room.` );
+            connectRoom( cleanCode( randomCode ) );
         } else if ( err.code == "peer-connect-failed" ) {
             console.log( "ERROR: [peer-connect-failed]: ", err );
         } else {
-            alert( JSON.stringify( err ) );
+            toast.error( JSON.stringify( err ) );
         }
     });
     
@@ -322,7 +357,7 @@ async function connectRoom(code) {
     updatePeersUi();
     room.ready.catch( err => {
         console.log( "ERROR JOINING ROOM", err );
-        alert( "ERROR JOINING ROOM-READY", err );
+        toast.error( "ERROR JOINING ROOM-READY -- "+JSON.parse(err) );
     }).finally( () => {
         joinBtn.classList.remove("is-loading");
     });
@@ -399,9 +434,13 @@ toggleSound.addEventListener("click", (ev) => {
     if ( tmp == "Turn OFF sound" ) {
         SonicFX.setMute( true );
         ev.currentTarget.textContent = "Turn ON sound";
+        localStorage.setItem( "is-mute", 1 );
+        toast.success( "Sound is OFF" );
     } else {
         SonicFX.setMute( false );
+        localStorage.setItem( "is-mute", 0 );
         ev.currentTarget.textContent = "Turn OFF sound";
+        toast.success( "Sound is ON" );
     }
 });
 roomInput.addEventListener("input", () => {
@@ -483,6 +522,25 @@ emptyNotice.querySelector( "#copyCodeBtn" ).addEventListener( "click", e => {
         e.target.classList.remove("is-loading");    
     }, 1000 );
 });
+document.querySelector("#clearChat").addEventListener( "click", ev => {
+    toast("Are you sure?", {
+        action: {
+            label: "Yes! Clear chat.",
+            onClick: f => {
+                msgs.clear();
+                bubbleList.querySelectorAll(".bubble-group").forEach( e => e.remove() );
+                toast.info("Chat cleared");
+            }
+        }
+    });
+});
 
 const initialCode = cleanCode(new URLSearchParams(window.location.search).get("room")) || randomCode();
 connectRoom(initialCode);
+
+toast.configure({ closeButton: true, progressBar: true, position: "top-center", richColors: true });
+if (localStorage.getItem( "is-mute" ) ==  "1") {
+    SonicFX.setMute( true );
+    toggleSound.textContent = "Turn ON sound";
+    toast.info("Sound is off");
+}
