@@ -35,9 +35,20 @@ const bubbleGroup = (() => {
     let userId = null;
     function c() {
         group = document.createElement("div");
-        group.classList.add("bubble-group", "is-flex", "is-flex-direction-column", "is-clipped");
+        group.classList.add("bubble-group", "is-flex", "is-align-items-flex-end", "is-gap-1");
         group.id = randomCode().toLowerCase();
         group.dataset.user = userId.slice(-5).toLowerCase();
+        let content = document.createElement("div");
+        content.classList.add("bubble-content", "is-flex", "is-flex-direction-column", "is-flex-grow-1");
+        let avatar = document.createElement("img");
+        avatar.src = `https://i.pravatar.cc/50?u=${userId}`;
+        avatar.setAttribute("alt",  userId);
+        avatar.classList.add("bubble-avatar");
+        if ( profile.userId !== userId ) {
+            group.append( avatar, content );
+        } else {
+            group.append( content, avatar );
+        }
         bubbleList.append( group );
         return group;
     }
@@ -70,11 +81,11 @@ const bubbleEL = (function() {
     function baseEL( o ) {
         const row = document.createElement("div");
         row.dataset.id = String(++idx);
-        row.className = `bubble-row is-flex is-align-items-center is-gap-1 ${o.isSent ? "bubble-right" : "bubble-left"}`;
+        row.className = `bubble-row animate__animated animate__slideInUp animate__faster is-flex is-align-items-center is-gap-1 ${o.isSent ? "bubble-right" : "bubble-left"}`;
         if (o.isSent)
             row.classList.add("is-flex-direction-row-reverse");
         let b = bubbleGroup.get( o.userId );
-        b.append( row );
+        b.querySelector(".bubble-content").append( row );
         setTimeout(() => row.scrollIntoView({ block: "end"}), 500);
         return row;
     }
@@ -128,8 +139,8 @@ const bubbleEL = (function() {
             let row = baseEL( o );
             row.append( content, cpBtn, ts );
             row.dataset.type = "text";
-            let b = bubbleGroup.get( o.userId );
-            b.append( row );
+            //let b = bubbleGroup.get( o.userId );
+            //b.append( row );
             msgs.set( hashCode(o.text+o.isSent), row );
             return row;
         },
@@ -162,8 +173,6 @@ const bubbleEL = (function() {
             let row = baseEL( o );
             row.append( a, ts );
             row.dataset.type = "image";
-            let b = bubbleGroup.get( o.userId );
-            b.append( row );
             msgs.set( hashCode(o.file.name+o.isSent), row );
             return row;
         }
