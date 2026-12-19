@@ -9,15 +9,15 @@
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanilla-toast-js/dist/vanilla-toast.css" />
         <script src="https://cdn.jsdelivr.net/npm/vanilla-toast-js/dist/vanilla-toast.iife.js"></script>
 
-        <link rel="stylesheet" href="style.css" />
         <link rel="icon" href="https://images.placeholders.dev/?width=200&height=200&text=%E2%9A%A1%EF%B8%8F&bgColor=%23000000&textColor=%236d6e71&fontSize=180" />
         <script src="https://cdn.jsdelivr.net/gh/sumitkarn12/sonicfx@latest/src/sonicfx.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+        <link rel="stylesheet" href="style.css" />
     </head>
     <body>
         <div class="is-flex is-flex-direction-column" style="height: 100dvh">
-            <header class="p-3 mb-0">
+            <header class="p-3 mb-0 border-bottom">
                 <div class="container is-max-desktop">
                     <div class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center">
                         <div class="is-flex is-align-items-center">
@@ -60,7 +60,6 @@
                             <div id="user-avatar">
                                 <img src="https://narkis.ai/api/avatar?seed=385&amp;size=1" class="bubble-avatar skeleton-img">
                             </div>
-                            
                         </div>
 
                     </div>
@@ -70,60 +69,6 @@
             <main id="chatStream" class="wa-canvas p-3 p-4-desktop" style="flex: 1 1 auto; overflow-y: auto">
                 <div id="bubbleWrapper">
                     <div id="bubbleList" class="container is-max-desktop is-flex is-flex-direction-column is-gap-1"></div>
-                    <div id="emptyChatbox" class="is-justify-content-center is-align-items-center">
-                        <img src="https://drop.idkey.in/img/disappointed-man-checking-empty-mailbox-with-spiderweb.webp" alt="disappointed-man-checking-empty-mailbox-with-spiderweb" />
-                    </div>
-                </div>
-                <div id="emptyNotice" class="container is-max-desktop p-5">
-                    <div class="has-text-centered mb-6">
-                        <h1 class="title is-2 is-size-3-mobile mb-2">Ready to connect</h1>
-                        <p class="subtitle is-5 is-size-6-mobile has-text-grey">
-                            Waiting for your other device to join. Pick any one of the way below to connect.
-                        </p>
-                    </div>
-
-                    <!-- 3-Column Connection Options -->
-                    <div class="columns">
-                        <div class="column is-4-desktop">
-                            <div class="box has-text-centered">
-                                <h2>Scan to join</h2>
-
-                                <div class="qr-frame" role="img">
-                                    <img src="https://placehold.co/200x200/EEE/31343C?font=playfair-display&text=QR%20code" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="column is-4-desktop">
-                            <div class="box">
-                                <p>Share this link with your other device to join in one tap:</p>
-
-                                <div class="link-display"><span class="app-link"></span>?room=<span class="app-code"></span></div>
-
-                                <button id="copyLinkBtn" class="button is-fullwidth is-rounded is-primary">
-                                    <span class="icon is-small">
-                                        <i class="ms-icon">link</i>
-                                    </span>
-                                    <span>Copy Link</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="column is-4-desktop">
-                            <div class="box">
-                                <p>Go to <strong class="has-text-weight-semibold app-link"></strong> on your other device and type this code:</p>
-
-                                <div class="code-display app-code"></div>
-
-                                <button id="copyCodeBtn" class="button is-fullwidth is-rounded is-primary">
-                                    <span class="icon is-small">
-                                        <i class="ms-icon">content_copy</i>
-                                    </span>
-                                    <span>Copy Code</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </main>
 

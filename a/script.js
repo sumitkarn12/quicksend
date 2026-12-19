@@ -1,56 +1,52 @@
-
 const ALLOWED_FILE_SIZE = 25;
 const REMOVE_UNDO_TIMEOUT = 10;
 const ALLOWED_MAX_CONNECTION = 4;
 const APP_ID = "quicktext.p2p.v1";
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-const roomInput = document.getElementById("roomInput");
-const joinBtn = document.getElementById("joinBtn");
-const newRoomBtn = document.getElementById("newRoomBtn");
-const qrImg = document.getElementById("qrImg");
-const showJoinOptions = document.getElementById("show-join-options");
-const peerTag = document.getElementById("peerTag");
-const peerCount = document.getElementById("peerCount");
-const chatStream = document.getElementById("chatStream");
-const bubbleList = document.getElementById("bubbleList");
-const emptyNotice = document.getElementById("emptyNotice");
-const emptyChatbox = document.getElementById("emptyChatbox");
-const toggleSound = document.getElementById("toggle-sound");
-const msgInput = document.getElementById("msgInput");
-const fileInput = document.getElementById("fileInput");
-const sendBtn = document.getElementById("sendBtn");
-const attachmentBtn = document.getElementById("attachmentBtn");
-const composerEL = document.getElementById("composer");
+const gebi = ( id ) => document.getElementById( id );
+const qs = ( str ) => document.querySelector( str );
+const qsa = ( str ) => document.querySelectorAll( str );
+const roomInput = gebi("roomInput");
+const joinBtn = gebi("joinBtn");
+const newRoomBtn = gebi("newRoomBtn");
+const qrImg = gebi("qrImg");
+const showJoinOptions = gebi("show-join-options");
+const peerTag = gebi("peerTag");
+const peerCount = gebi("peerCount");
+const chatStream = gebi("chatStream");
+const bubbleList = gebi("bubbleList");
+const emptyNotice = gebi("emptyNotice");
+const emptyChatbox = gebi("emptyChatbox");
+const toggleSound = gebi("toggle-sound");
+const msgInput = gebi("msgInput");
+const fileInput = gebi("fileInput");
+const sendBtn = gebi("sendBtn");
+const attachmentBtn = gebi("attachmentBtn");
+const composerEL = gebi("composer");
 
 let joinRoomFn = null;
 let room = null;
 let textAction = null;
 let activeCode = "";
 let profile = null;
-
 const peers = new Set();
 const msgs = new Map();
-const removingMsgs = new Map();
 const fileStore = [];
+
 const bubbleGroup = (() => {
     let group = null;
     let userId = null;
     function c() {
-        group = document.createElement("div");
-        group.classList.add("bubble-group", "is-flex", "is-align-items-flex-end", "is-gap-1");
-        group.id = randomCode().toLowerCase();
+        let content = ce({ classes: "bubble-content is-flex is-flex-direction-column is-flex-grow-1" });
+        group = ce({
+            classes: "bubble-group is-flex is-align-items-flex-end is-gap-1"+(userId === profile.userId?" is-flex-direction-row-reverse message-sent":"message-recieved"),
+            id: randomCode().toLowerCase(),
+            el: content
+        });
         group.dataset.user = userId.slice(-5).toLowerCase();
-        let content = document.createElement("div");
-        content.classList.add("bubble-content", "is-flex", "is-flex-direction-column", "is-flex-grow-1");
-        let avatar = getUserAvatar( userId );
-        if ( profile.userId === userId ) {
-            group.classList.add("is-flex-direction-row-reverse");
-        }
-        if ( userId === profile.userId ) {
-            group.append( content );
-        } else {
-            group.append( avatar, content );
+        if ( profile.userId !== userId ) {
+            group.prepend( getUserAvatar( userId ) );
         }
         bubbleList.append( group );
         return group;
@@ -111,72 +107,49 @@ const bubbleEL = (function() {
 
       return graphemes.every(char => emojiRegex.test(char));
     }
-    function copyEL() {
-        const cpBtn = document.createElement("button");
-        cpBtn.type = "button";
-        cpBtn.className = "bubble-btn button is-small is-rounded p-1";
-        const cpIcon = document.createElement("span");
-        cpIcon.className = "ms-icon";
-        cpIcon.style.fontSize = "1rem";
-        cpIcon.textContent = "content_copy";
-        cpBtn.appendChild(cpIcon);
-        return cpBtn;
+    function ts( t ) {
+        const ts = ce({ classes: "bubble-ts", text:  t || (new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) });
+        return ts;
     }
     return {
         text(o) {
-            const content = document.createElement("div");
-            content.className = `bubble content py-2 px-5 msg-text notification is-primary mb-0`;
+            const content = ce({
+                classes: `bubble content py-2 px-5 msg-text notification is-primary mb-0 ${isJumboEmoji( o.text )?"jumbo-emoji":""}`,
+                html: isJumboEmoji( o.text )?DOMPurify.sanitize( o.text.replaceAll(/\s+/gi, "") ):DOMPurify.sanitize( marked.parse( o.text ) )
+            });
             content.dataset.progress = (o.progress || 0) *100;
-            if ( isJumboEmoji( o.text ) ) {
-                content.innerHTML = DOMPurify.sanitize( o.text.replaceAll(/\s+/gi, "") );
-                content.classList.add( "jumbo-emoji" );
-            } else {
-                content.innerHTML = DOMPurify.sanitize( marked.parse( o.text ) );
-            }
-            const ts = document.createElement("div");
-            ts.className = "bubble-ts";
-            ts.textContent = o.timestamp || (new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-            let cpBtn = copyEL();
+            const cpIcon = ce({ tag: "span", classes: "ms-icon", text: "content_copy" });
+            const cpBtn = ce({ tag: "button", classes: "bubble-btn button is-small is-rounded p-1", el: cpIcon });
             cpBtn.addEventListener("click", async () => {
-                let cpIcon = cpBtn.querySelector(".ms-icon");
                 await copySafe(o.text);
                 cpIcon.textContent = "check";
                 setTimeout(() => (cpIcon.textContent = "content_copy"), 1000);
             });
             let row = baseEL( o );
-            row.append( content, cpBtn, ts );
+            row.append( content, cpBtn, ts( o.timestamp ) );
             row.dataset.type = "text";
             msgs.set( hashCode(o.text+o.isSent), row );
             return row;
         },
         image(o) {
-            console.log( "IMAGE", o );
+            fileStore.push( o );
             let ext = o.file.name.split(".");
             ext = ext[ext.length-1];
 
-            const a = document.createElement("a");
-            a.dataset.size = o.size;
-            a.classList.add("is-relative", "file-link", "is-clipped");
             const blob = new Blob([o.file], { type: o.file.type });
-            a.href = URL.createObjectURL( blob );
-            a.download = o.file.name;
-            const img = document.createElement("img");
-            img.classList.add("image", "bubble-img");
-            img.src = o.file.type.startsWith("image")?a.href:"https://placehold.co/200x200/EEE/31343C?font=playfair-display&text="+ext;
+            let caption = ce({ tag: "p", classes: "caption", text: o.file.name });
+            const img = ce({ tag: "img", classes: "images bubble-img" });
             img.setAttribute("alt", o.file.name);
+
+            const a = ce({ tag: "a", classes: "is-relative file-link is-clipped", el: [img, caption] });
+            a.href = URL.createObjectURL( blob );
+            a.dataset.size = o.size;
             a.dataset.progress = (o.progress || 0) *100;
+            a.download = o.file.name;            
+            img.src = o.file.type.startsWith("image")?a.href:"https://placehold.co/200x200/EEE/31343C?font=playfair-display&text="+ext.slice(0, 5);
 
-            let caption = document.createElement("p");
-            caption.classList.add("caption");
-            caption.textContent = o.file.name;
-            
-            a.append( img, caption );
-
-            const ts = document.createElement("div");
-            ts.className = "bubble-ts";
-            ts.textContent = o.timestamp || (new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
             let row = baseEL( o );
-            row.append( a, ts );
+            row.append( a, ts( o.timestamp ) );
             row.dataset.type = "image";
             msgs.set( hashCode(o.file.name+o.isSent), row );
             return row;
@@ -184,13 +157,25 @@ const bubbleEL = (function() {
     };
 })();
 
+function ce( o ) {
+    const el = document.createElement( o.tag || "div" );
+    if ( o.classes ) el.className = o.classes;
+    el.id  = o.id || crypto.randomUUID();
+    if ( o.text ) el.textContent = o.text;
+    if ( o.html ) el.innerHTML = o.html;
+    if( o.el ) {
+        if ( Array.isArray(o.el) ) o.el.forEach( e => el.append( e ) );
+        else el.append( o.el );
+    }
+    return el;
+}
+
 function getUserAvatar( userId ) {
-    let avatar = document.createElement("img");
-    avatar.src = `https://narkis.ai/api/avatar?seed=${hashCode(userId.slice(-5))}&size=62`;
+    let avatar = ce({ tag: "img", classes: "bubble-avatar is-skeleton" });
+    avatar.src = `https://narkis.ai/api/avatar?seed=${hashCode(userId.slice(-5))}&size=32`;
     //avatar.src = `https://i.pravatar.cc/50?u=${userId}`;
     avatar.setAttribute("alt",  userId);
-    avatar.classList.add("bubble-avatar", "skeleton-img");
-    avatar.addEventListener("load", e => e.target.classList.remove("skeleton-img") );
+    avatar.addEventListener("load", e => e.target.classList.remove("is-skeleton") );
     return avatar;
 }
 
@@ -219,7 +204,7 @@ async function copySafe(text) {
         await navigator.clipboard.writeText(text);
         return true;
     } catch {
-        const ta = document.createElement("textarea");
+        const ta = ce({ tag: "textarea" });
         ta.value = text;
         ta.style.position = "fixed";
         ta.style.opacity = "0";
@@ -231,30 +216,17 @@ async function copySafe(text) {
     }
 }
 
-function refreshQr( get_url_only ) {
+function getQr( get_url_only ) {
     const target = shareUrl(activeCode);
     const params = new URLSearchParams({ data: target, size: "220x220", margin: "8" });
     const qrURL = `https://api.qrserver.com/v1/create-qr-code/?${params.toString()}`;
     if ( get_url_only ) return qrURL;
-    document.querySelector(`#emptyNotice .qr-frame img`).src = qrURL;
 }
 
 function updatePeersUi() {
-    const bw = document.querySelector("#bubbleWrapper");
-    const connected = peers.size > 0;
+    const bw = qs("#bubbleWrapper");
     peerCount.textContent = peers.size == 0?`Only you`:`You and ${peers.size} more`;
-    peerTag.className = connected ? "tag is-success is-rounded mb-0" : "tag is-warning is-rounded mb-0";
-    if ( connected ) {
-        composerEL.classList.remove( "is-hidden" );
-        bw.classList.remove( "is-hidden" );
-        emptyNotice.classList.add("is-hidden");
-    } else {
-        composerEL.classList.add( "is-hidden" );
-        bw.classList.add( "is-hidden" );
-        emptyNotice.classList.remove("is-hidden");
-    }
-    emptyNotice.querySelectorAll(".app-link").forEach( e => e.textContent = location.origin );
-    emptyNotice.querySelectorAll(".app-code").forEach( e => e.textContent = activeCode );
+    peerTag.className = peers.size > 0 ? "tag is-success is-rounded mb-0" : "tag is-warning is-rounded mb-0";
 }
 
 async function connectRoom(code) {
@@ -279,8 +251,6 @@ async function connectRoom(code) {
     u.searchParams.set("room", target);
     window.history.replaceState({}, "", u.toString());
 
-    refreshQr();
-
     if (!joinRoomFn) {
         const mod = await import("https://esm.run/trystero");
         joinRoomFn = mod.joinRoom;
@@ -289,8 +259,10 @@ async function connectRoom(code) {
     try {
         room = joinRoomFn({ appId: APP_ID, maxUsers: ALLOWED_MAX_CONNECTION }, target);
         profile = await room.getSelf();
-        document.querySelector("#user-avatar").innerHTML = "";
-        document.querySelector("#user-avatar").append( getUserAvatar( profile.userId ) );
+        qs("#user-avatar").innerHTML = "";
+        qs("#user-avatar").append( getUserAvatar( profile.userId ) );
+        showJoinOptions.click();
+        qs("#ctx-menu").classList.remove("is-active");
     } catch( e ) {
         console.log( "ERROR JOINING ROOM", e );
         toast.error( "ERROR JOINING ROOM" );
@@ -331,7 +303,6 @@ async function connectRoom(code) {
             const myFile = new File([blob], d.metadata.name, { type: blob.type, lastModified: Date.now() });
             let size = myFile.size/(1024*1024) < 1?Math.round(myFile.size/1024)+"KB":Math.round(myFile.size/(1024*1024))+"MB";
             let row = bubbleEL.image({ file: myFile, isSent: false, size: size, userId: d.userId, progress: 0 });
-            fileStore.push({ file: myFile, userId: d.userId });
         }
         SonicFX.unlock();
     });
@@ -348,8 +319,9 @@ async function connectRoom(code) {
 function sendCurrentText() {
     const val = msgInput.value.trim();
     if (!val || !textAction) return;
-    textAction.send(val);
-    bubbleEL.text({ text: val, isSent: true, userId: profile.userId, progress: 0 });
+    if ( peers.size > 0 )
+        textAction.send(val);
+    bubbleEL.text({ text: val, isSent: true, userId: profile.userId, progress: 0, id: cleanCode( randomCode() ) });
     msgInput.value = "";
 }
 
@@ -371,31 +343,23 @@ File size is greater than allowed limit.
 }
 
 async function sendFile( f, type, dontsend ) {
-    console.log( "CHECK", type );
     if ( f.size/(1024*1024) > ALLOWED_FILE_SIZE ) {
         sendAllowedLimitError( [f] );
         return;
     }
     try {
         let size = f.size/(1024*1024) < 1?Math.round(f.size/1024)+"KB":Math.round(f.size/(1024*1024))+"MB";
-        let fname = randomCode()+"-"+f.name;
-        let row = bubbleEL.image({
-            file: f,
-            isSent: true,
-            size: size,
-            userId: profile.userId,
-            progress: 0
-        });
+        let row = bubbleEL.image({ file: f, isSent: true, size: size, userId: profile.userId, progress: 0, id: randomCode() });
+        if ( peers.size == 0 ) return;
         await textAction.send( f, {
-            metadata: { name:fname, type: f.type, size: f.size },
+            metadata: { name:f.name, type: f.type, size: f.size },
             onProgress: p => {
                 row.querySelector(".file-link").dataset.progress = p*100;
                 if ( p == 1 ) {
                     row.querySelector(".file-link").dataset.progress = 0;
                 }
             }
-        });
-        fileStore.push({ file: f, userId: profile.userId });
+        });            
     } catch(e){
         console.log( e );
     }
@@ -411,7 +375,7 @@ function sendFiles( fs ) {
     }
 }
 
-document.querySelector("#ctx-menu").addEventListener("click", ev =>  ev.currentTarget.classList.toggle("is-active") );
+qs("#ctx-menu").addEventListener("click", ev =>  ev.currentTarget.classList.toggle("is-active") );
 toggleSound.addEventListener("click", (ev) => {
     let tmp = ev.currentTarget.textContent;
     if ( tmp == "Turn OFF sound" ) {
@@ -428,9 +392,6 @@ toggleSound.addEventListener("click", (ev) => {
 });
 roomInput.addEventListener("input", () => {
     roomInput.value = cleanCode(roomInput.value);
-});
-emptyNotice.querySelector("#room")?.addEventListener("input", (e) => {
-    e.target.value = cleanCode(e.target.value);
 });
 roomInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") connectRoom(roomInput.value);
@@ -452,7 +413,7 @@ showJoinOptions.addEventListener( "click", ev => {
     });
     setTimeout(() => {
         bubbleEL.text({
-            text: `Scan the below QR code\n\n![Scan to join](${refreshQr( true )})`,
+            text: `Scan the below QR code\n\n![Scan to join](${getQr( true )})`,
             progress: 0, userId: "tuffy", isSent: false
         });
     }, 500*1);
@@ -494,24 +455,7 @@ chatStream.addEventListener("drop", e => {
     sendFiles(e.dataTransfer.files);
 });
 
-emptyNotice.querySelector( "#copyLinkBtn" ).addEventListener( "click", e => {
-    let t = location.origin+"?room="+activeCode;
-    copySafe( t );
-    clearTimeout(e.target._t);
-    e.target.classList.add("is-loading");
-    e.target._t = setTimeout( () => {
-        e.target.classList.remove("is-loading");    
-    }, 1000 );
-});
-emptyNotice.querySelector( "#copyCodeBtn" ).addEventListener( "click", e => {
-    copySafe( activeCode );
-    clearTimeout(e.target._t);
-    e.target.classList.add("is-loading");
-    e.target._t = setTimeout( () => {
-        e.target.classList.remove("is-loading");    
-    }, 1000 );
-});
-document.querySelector("#clearChat").addEventListener( "click", ev => {
+qs("#clearChat").addEventListener( "click", ev => {
     toast("Are you sure?", {
         action: {
             label: "Yes! Clear chat.",
